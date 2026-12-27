@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STR — Smart Trading Robot for Everyone</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;800&family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* ===== Cinematic Overlay Styles ===== */
+    :root {
+      --cinematic-bg: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+      --glow-color: rgba(0, 113, 227, 0.35);
+      --accent-glow: rgba(99, 102, 241, 0.4);
+    }
+
+    .cinematic-reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .cinematic-reveal.reveal-active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .cursor-glow {
+      position: fixed;
+      top: 0; left: 0;
+      width: 40px; height: 40px;
+      background: radial-gradient(circle, rgba(0,113,227,0.25) 0%, transparent 70%);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      mix-blend-mode: screen;
+      display: none;
+    }
+
+    .scroll-progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px;
+      background: var(--cinematic-bg);
+      z-index: 9998;
+      transform-origin: 0% 0%;
+      transform: scaleX(0);
+      transition: transform 0.1s linear;
+    }
+
+    .section-divider {
+      position: relative;
+      overflow: hidden;
+      height: 60px;
+      margin: -1px 0;
+    }
+    .section-divider::after {
+      content: '';
+      position: absolute;
+      top: -40px; left: -10%;
+      width: 120%; height: 80px;
+      background: linear-gradient(to bottom, transparent, #ffffff);
+      transform: skewY(-3deg);
+      z-index: 1;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .feature-card:hover .glass-card {
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.12);
+      border-color: rgba(0, 113, 227, 0.3);
+    }
+
+    .hero-title-clip {
+      background: linear-gradient(135deg, #1d1d1f 0%, #667eea 40%, #0071e3 70%, #1d1d1f 100%);
+      background-size: 200% auto;
+      color: transparent;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: gradientMove 6s ease infinite;
+    }
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .stat-pulse {
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.05); opacity: 0.85; }
+    }
+
+    .explore-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #0071e3;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-top: 12px;
+      cursor: pointer;
+      transition: gap 0.3s ease;
+    }
+    .explore-hint:hover { gap: 14px; }
+
+    .modal-enter {
+      animation: modalPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    @keyframes modalPop {
+      0% { transform: scale(0.85) translateY(20px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    @media (max-width: 768px) {
+      .cursor-glow { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Scroll Progress Bar -->
+  <div class="scroll-progress" id="scrollProgress"></div>
+
+  <!-- Cursor Glow (desktop only) -->
+  <div class="cursor-glow" id="cursorGlow"></div>
+
+  <!-- Language Toggle -->
+  <div class="lang-toggle-fixed">
+    <button class="lang-btn active" data-lang="en" onclick="setLang('en')">EN</button>
+    <button class="lang-btn" data-lang="ar" onclick="setLang('ar')">AR</button>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-logo">STR</div>
+      <ul class="nav-links">
+        <li><a href="#product" data-i18n="nav.product">Product</a></li>
+        <li><a href="#performance" data-i18n="nav.performance">Performance</a></li>
+        <li><a href="#how-it-works" data-i18n="nav.howItWorks">How It Works</a></li>
+        <li><a href="#risks" data-i18n="nav.risks">Risk Warning</a></li>
+        <li><a href="#buyer-guide" data-i18n="nav.buyerGuide">Buyer Guide</a></li>
+        <li><a href="#pricing" class="nav-btn" data-i18n="nav.buyNow">Buy Now</a></li>
+      </ul>
+      <div class="nav-toggle" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero" id="hero">
+    <div class="hero-content">
+      <span class="hero-badge" data-i18n="hero.badge">🤖 Smart Trading Robot</span>
+      <h1 class="hero-title-clip" data-i18n="hero.title">STR.<br><span class="highlight" data-i18n="hero.highlight">The trading robot that works for you.</span></h1>
+      <p class="hero-sub" data-i18n="hero.sub">Earn from financial markets automatically. No experience required. Elegant design and proven performance.</p>
+      <div class="hero-actions">
+        <a href="#pricing" class="btn-primary" data-i18n="hero.start">Start Trading Now</a>
+        <a href="#how-it-works" class="btn-secondary" data-i18n="hero.howItWorks">How It Works</a>
+      </div>
+      <div class="explore-hint" data-i18n="hero.scrollHint">Scroll to explore →</div>
+    </div>
+    <div class="hero-visual">
+      <div class="robot-card cinematic-reveal">
+        <div class="robot-icon">🤖</div>
+        <div class="robot-glow"></div>
+        <div class="stat-row">
+          <div class="stat stat-pulse">
+            <div class="stat-value" id="stat-profit">0%</div>
+            <div class="stat-label" data-i18n="hero.avgProfit">Average Monthly Profit</div>
+          </div>
+          <div class="stat stat-pulse">
+            <div class="stat-value" id="stat-winrate">0%</div>
+            <div class="stat-label" data-i18n="hero.winRate">Win Rate</div>
+          </div>
+          <div class="stat stat-pulse">
+            <div class="stat-value" id="stat-users">0k+</div>
+            <div class="stat-label" data-i18n="hero.users">Traders Using STR</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Product Section -->
+  <section class="product cinematic-reveal" id="product">
+    <div class="container">
+      <div class="section-header">
+        <h2 data-i18n="product.title">Why STR?</h2>
+        <p data-i18n="product.sub">A smart trading robot designed for both beginners and professionals alike.</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card glass-card cinematic-reveal">
+          <div class="feature-icon">⚡</div>
+          <h3 data-i18n="product.f1title">24/7 Automated Trading</h3>
+          <p data-i18n="product.f1desc">The robot runs around the clock without interruption, capturing opportunities even while you sleep.</p>
+        </div>
+        <div class="feature-card glass-card cinematic-reveal">
+          <div class="feature-icon">📊</div>
+          <h3 data-i18n="product.f2title">Advanced Technical Analysis</h3>
+          <p data-i18n="product.f2desc">Uses sophisticated algorithms to analyze prices and make well-informed, precise decisions.</p>
+        </div>
+        <div class="feature-card glass-card cinematic-reveal">
+          <div class="feature-icon">🛡️</div>
+          <h3 data-i18n="product.f3title">Smart Risk Management</h3>
+          <p data-i18n="product.f3desc">Automatic stop-loss and take-profit system that protects your capital from sudden volatility.</p>
+        </div>
+        <div class="feature-card glass-card cinematic-reveal">
+          <div class="feature-icon">📱</div>
+          <h3 data-i18n="product.f4title">Simple, Easy Interface</h3>
+          <p data-i18n="product.f4desc">No technical expertise required. Install the robot and start trading in a few minutes.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Performance Section -->
+  <section class="performance cinematic-reveal" id="performance">
+    <div class="container">
+      <div class="section-header">
+        <h2 data-i18n="perf.title">Performance & Results</h2>
+        <p data-i18n="perf.sub">Real numbers drawn from actual STR trading results.</p>
+      </div>
+      <div class="perf-chart-wrap">
+        <div class="chart-placeholder">
+          <div class="chart-line" id="chart-line"></div>
+          <div class="chart-line"></div>
+          <div class="chart-line"></div>
+          <div class="chart-line"></div>
+          <div class="chart-line"></div>
+          <div class="chart-line"></div>
+          <div class="chart-line"></div>
+          <div class="chart-line"></div>
+        </div>
+      </div>
+      <div class="perf-stats">
+        <div class="perf-stat cinematic-reveal">
+          <div class="perf-value">+24%</div>
+          <div class="perf-label" data-i18n="perf.avgReturn">Average Monthly Return</div>
+        </div>
+        <div class="perf-stat cinematic-reveal">
+          <div class="perf-value">78%</div>
+          <div class="perf-label" data-i18n="perf.successRate">Overall Success Rate</div>
+        </div>
+        <div class="perf-stat cinematic-reveal">
+          <div class="perf-value" data-i18n="perf.period">12 Months</div>
+          <div class="perf-label" data-i18n="perf.record">Documented Performance Record</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- How It Works Section -->
+  <section class="how-it-works cinematic-reveal" id="how-it-works">
+    <div class="container">
+      <div class="section-header">
+        <h2 data-i18n="how.title">Start with STR in 3 Steps</h2>
+        <p data-i18n="how.sub">From installation to your first winning trade.</p>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card cinematic-reveal">
+          <div class="step-number">01</div>
+          <h3 data-i18n="how.s1title">Create Your Account</h3>
+          <p data-i18n="how.s1desc">Log in to a trading platform supported by the robot and fund your account.</p>
+        </div>
+        <div class="step-card cinematic-reveal">
+          <div class="step-number">02</div>
+          <h3 data-i18n="how.s2title">Install the Robot</h3>
+          <p data-i18n="how.s2desc">Download the STR file, configure settings to match your budget and risk tolerance, and enable automated trading.</p>
+        </div>
+        <div class="step-card cinematic-reveal">
+          <div class="step-number">03</div>
+          <h3 data-i18n="how.s3title">Watch Your Profits</h3>
+          <p data-i18n="how.s3desc">Monitor the robot's performance through the dashboard and withdraw your profits whenever you like — you're in full control.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Risk Warning Section -->
+  <section class="risk-warning cinematic-reveal" id="risks">
+    <div class="container">
+      <div class="risk-card">
+        <div class="risk-icon">⚠️</div>
+        <h2 id="risk-title" data-i18n="risk.title">Important Warning — Risks Associated with Trading</h2>
+        <p class="risk-intro" data-i18n="risk.intro">Trading in financial markets involves high risk that may lead to the loss of part or all of your invested capital. STR is a decision-support tool, not a guarantee of profit.</p>
+        <ul class="risk-list">
+          <li><strong data-i18n="risk.l1title">Capital Loss:</strong> <span data-i18n="risk.l1body">You may lose part or all of the amount you invested. Do not invest what you cannot afford to lose.</span></li>
+          <li><strong data-i18n="risk.l2title">Market Volatility:</strong> <span data-i18n="risk.l2body">Financial markets are inherently volatile, and past performance does not guarantee future results.</span></li>
+          <li><strong data-i18n="risk.l3title">No Profit Guarantees:</strong> <span data-i18n="risk.l3body">STR uses analytical algorithms but does not control market conditions and cannot guarantee specific profits.</span></li>
+          <li><strong data-i18n="risk.l4title">Technical Risks:</strong> <span data-i18n="risk.l4body">Internet connectivity issues or platform outages may affect trade execution.</span></li>
+          <li><strong data-i18n="risk.l5title">Not Financial Advice:</strong> <span data-i18n="risk.l5body">The content provided is not official financial or investment advice. Consult a licensed financial advisor before investing.</span></li>
+        </ul>
+        <div class="risk-footer">
+          <p><strong data-i18n="risk.footer">By using STR, you acknowledge that you understand these risks and accept full responsibility for your investment decisions.</strong></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Buyer Guide Section -->
+  <section class="buyer-guide cinematic-reveal" id="buyer-guide">
+    <div class="container">
+      <div class="section-header">
+        <h2 data-i18n="guide.title">Buyer Guide — How to Purchase and Use Safely</h2>
+        <p data-i18n="guide.sub">Everything you need to know before buying and running the STR robot.</p>
+      </div>
+      <div class="guide-grid">
+        <div class="guide-card cinematic-reveal">
+          <div class="guide-icon">💳</div>
+          <h3 data-i18n="guide.s1title">Step 1: Choose a Package</h3>
+          <p data-i18n="guide.s1desc">Select the package that fits your budget and experience level from the pricing section below.</p>
+        </div>
+        <div class="guide-card cinematic-reveal">
+          <div class="guide-icon">🔐</div>
+          <h3 data-i18n="guide.s2title">Step 2: Secure Payment</h3>
+          <p data-i18n="guide.s2desc">Complete payment via approved payment methods. You will receive your activation key immediately after payment.</p>
+        </div>
+        <div class="guide-card cinematic-reveal">
+          <div class="guide-icon">⬇️</div>
+          <h3 data-i18n="guide.s3title">Step 3: Install & Activate</h3>
+          <p data-i18n="guide.s3desc">Download the program, enter your activation key, and connect the robot to your trading account.</p>
+        </div>
+        <div class="guide-card cinematic-reveal">
+          <div class="guide-icon">📈</div>
+          <h3 data-i18n="guide.s4title">Step 4: Monitor & Withdraw</h3>
+          <p data-i18n="guide.s4desc">Track performance daily via the dashboard and withdraw your profits whenever you wish.</p>
+        </div>
+      </div>
+      <div class="buyer-tips">
+        <h3 data-i18n="guide.tipsTitle">Important Tips for Buyers:</h3>
+        <ul>
+          <li data-i18n="guide.tip1">Start with a small amount to test performance before increasing capital.</li>
+          <li data-i18n="guide.tip2">Do not put all your savings into a single trade or robot.</li>
+          <li data-i18n="guide.tip3">Review performance reports monthly and adjust settings as needed.</li>
+          <li data-i18n="guide.tip4">Keep your activation keys and account credentials in a safe place and never share them.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Pricing Section -->
+  <section class="pricing cinematic-reveal" id="pricing">
+    <div class="container">
+      <div class="section-header">
+        <h2 data-i18n="pricing.title">STR Packages</h2>
+        <p data-i18n="pricing.sub">Choose the package that matches your investment goals.</p>
+      </div>
+      <div class="pricing-grid">
+        <div class="pricing-card cinematic-reveal">
+          <div class="pricing-badge" data-i18n="pricing.starterBadge">Most Popular</div>
+          <h3 data-i18n="pricing.starterName">Starter</h3>
+          <div class="price"><span class="currency">$</span><span class="amount">99</span></div>
+          <p class="price-desc" data-i18n="pricing.starterDesc">For beginners wanting to try the robot</p>
+          <ul class="pricing-features">
+            <li data-i18n="pricing.starterF1">✅ Basic trading robot</li>
+            <li data-i18n="pricing.starterF2">✅ 1 month of technical support</li>
+            <li data-i18n="pricing.starterF3">✅ Monthly updates</li>
+            <li data-i18n="pricing.starterF4">✅ Simple dashboard</li>
+          </ul>
+          <button class="btn-buy" data-package="Starter" data-price="99" data-i18n="pricing.buyBtn">Buy Now — $99</button>
+        </div>
+        <div class="pricing-card featured cinematic-reveal">
+          <div class="pricing-badge" data-i18n="pricing.proBadge">Best Seller</div>
+          <h3 data-i18n="pricing.proName">Professional</h3>
+          <div class="price"><span class="currency">$</span><span class="amount">249</span></div>
+          <p class="price-desc" data-i18n="pricing.proDesc">For serious traders seeking higher performance</p>
+          <ul class="pricing-features">
+            <li data-i18n="pricing.proF1">✅ Advanced robot with multiple strategies</li>
+            <li data-i18n="pricing.proF2">✅ 3 months of priority support</li>
+            <li data-i18n="pricing.proF3">✅ Weekly updates</li>
+            <li data-i18n="pricing.proF4">✅ Detailed performance reports</li>
+            <li data-i18n="pricing.proF5">✅ Custom risk management</li>
+          </ul>
+          <button class="btn-buy btn-buy-featured" data-package="Professional" data-price="249" data-i18n="pricing.buyBtnPro">Buy Now — $249</button>
+        </div>
+        <div class="pricing-card cinematic-reveal">
+          <h3 data-i18n="pricing.entName">Enterprise</h3>
+          <div class="price"><span class="currency">$</span><span class="amount">499</span></div>
+          <p class="price-desc" data-i18n="pricing.entDesc">For investors and large portfolios</p>
+          <ul class="pricing-features">
+            <li data-i18n="pricing.entF1">✅ All Professional features</li>
+            <li data-i18n="pricing.entF2">✅ 24/7 dedicated support</li>
+            <li data-i18n="pricing.entF3">✅ Instant updates & exclusive features</li>
+            <li data-i18n="pricing.entF4">✅ Initial investment consultation</li>
+            <li data-i18n="pricing.entF5">✅ Full customization</li>
+          </ul>
+          <button class="btn-buy" data-package="Enterprise" data-price="499" data-i18n="pricing.buyBtnEnt">Buy Now — $499</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-divider"></div>
+
+  <!-- Checkout Modal -->
+  <div class="modal" id="checkout-modal">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-content modal-enter">
+      <button class="modal-close" id="modal-close">&times;</button>
+      <div class="modal-header">
+        <h2 data-i18n="checkout.title">Complete Purchase</h2>
+        <p class="modal-package" id="modal-package" data-i18n="checkout.selected">Selected package: —</p>
+      </div>
+      <div class="modal-body">
+        <form id="checkout-form">
+          <div class="form-group">
+            <label data-i18n="checkout.name">Full Name</label>
+            <input type="text" name="full_name" required placeholder="Enter your full name">
+          </div>
+          <div class="form-group">
+            <label data-i18n="checkout.email">Email</label>
+            <input type="email" name="email" required placeholder="example@email.com">
+          </div>
+          <div class="form-group">
+            <label data-i18n="checkout.phone">Phone Number</label>
+            <input type="tel" name="phone" required placeholder="+966 50 000 0000">
+          </div>
+          <div class="form-group">
+            <label data-i18n="checkout.payment">Payment Method</label>
+            <div class="payment-methods">
+              <label class="payment-option selected">
+                <input type="radio" name="payment" value="mastercard" checked>
+                <div class="payment-icon">💳</div>
+                <div class="payment-label" data-i18n="checkout.mastercard">Mastercard</div>
+              </label>
+              <label class="payment-option">
+                <input type="radio" name="payment" value="alrafidain">
+                <div class="payment-icon">🏦</div>
+                <div class="payment-label" data-i18n="checkout.alrafidain">Al-Rafidain Bank</div>
+              </label>
+              <label class="payment-option">
+                <input type="radio" name="payment" value="usdt">
+                <div class="payment-icon">₿</div>
+                <div class="payment-label" data-i18n="checkout.usdt">USDT (TRC20)</div>
+              </label>
+            </div>
+          </div>
+          <div class="form-group risk-checkbox">
+            <input type="checkbox" name="risk_ack" id="risk_ack" required>
+            <label for="risk_ack" data-i18n="checkout.riskAck">I acknowledge that I have read and understood the risk warning and accept full responsibility for my investment decisions.</label>
+          </div>
+          <div class="modal-price" id="modal-price" data-i18n="checkout.amount">Amount: $0</div>
+          <button type="submit" class="btn-modal-buy" data-i18n="checkout.complete">Complete Payment</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer cinematic-reveal">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="footer-logo">STR</div>
+          <p data-i18n="footer.brand">Smart trading robot for everyone. Trade safely, profit smartly.</p>
+        </div>
+        <div class="footer-links">
+          <h4 data-i18n="footer.quickLinks">Quick Links</h4>
+          <ul>
+            <li><a href="#product" data-i18n="nav.product">Product</a></li>
+            <li><a href="#performance" data-i18n="nav.performance">Performance</a></li>
+            <li><a href="#how-it-works" data-i18n="nav.howItWorks">How It Works</a></li>
+            <li><a href="#risks" data-i18n="nav.risks">Risk Warning</a></li>
+            <li><a href="#buyer-guide" data-i18n="nav.buyerGuide">Buyer Guide</a></li>
+          </ul>
+        </div>
+        <div class="footer-legal">
+          <h4 data-i18n="footer.legal">Legal Disclosure</h4>
+          <p data-i18n="footer.legalText">STR is a trading assistance tool and does not provide financial advice. Trading involves high risk. Past performance does not guarantee future results. Please consult a licensed financial advisor before investing.</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p data-i18n="footer.copyright">© 2026 STR Trading Robot. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+  <script>
+    const T = {
+      en: {
+        nav: { product: 'Product', performance: 'Performance', howItWorks: 'How It Works', risks: 'Risk Warning', buyerGuide: 'Buyer Guide', buyNow: 'Buy Now' },
+        hero: { badge: '🤖 Smart Trading Robot', title: 'STR.', highlight: 'The trading robot that works for you.', sub: 'Earn from financial markets automatically. No experience required. Elegant design and proven performance.', start: 'Start Trading Now', howItWorks: 'How It Works', avgProfit: 'Average Monthly Profit', winRate: 'Win Rate', users: 'Traders Using STR', scrollHint: 'Scroll to explore' },
+        product: { title: 'Why STR?', sub: 'A smart trading robot designed for both beginners and professionals alike.', f1title: '24/7 Automated Trading', f1desc: 'The robot runs around the clock without interruption, capturing opportunities even while you sleep.', f2title: 'Advanced Technical Analysis', f2desc: 'Uses sophisticated algorithms to analyze prices and make well-informed, precise decisions.', f3title: 'Smart Risk Management', f3desc: 'Automatic stop-loss and take-profit system that protects your capital from sudden volatility.', f4title: 'Simple, Easy Interface', f4desc: 'No technical expertise required. Install the robot and start trading in a few minutes.' },
+        perf: { title: 'Performance & Results', sub: 'Real numbers drawn from actual STR trading results.', avgReturn: 'Average Monthly Return', successRate: 'Overall Success Rate', period: '12 Months', record: 'Documented Performance Record' },
+        how: { title: 'Start with STR in 3 Steps', sub: 'From installation to your first winning trade.', s1title: 'Create Your Account', s1desc: 'Log in to a trading platform supported by the robot and fund your account.', s2title: 'Install the Robot', s2desc: 'Download the STR file, configure settings to match your budget and risk tolerance, and enable automated trading.', s3title: 'Watch Your Profits', s3desc: "Monitor the robot's performance through the dashboard and withdraw your profits whenever you like — you're in full control." },
+        risk: { title: 'Important Warning — Risks Associated with Trading', intro: 'Trading in financial markets involves high risk that may lead to the loss of part or all of your invested capital. STR is a decision-support tool, not a guarantee of profit.', l1title: 'Capital Loss:', l1body: 'You may lose part or all of the amount you invested. Do not invest what you cannot afford to lose.', l2title: 'Market Volatility:', l2body: 'Financial markets are inherently volatile, and past performance does not guarantee future results.', l3title: 'No Profit Guarantees:', l3body: 'STR uses analytical algorithms but does not control market conditions and cannot guarantee specific profits.', l4title: 'Technical Risks:', l4body: 'Internet connectivity issues or platform outages may affect trade execution.', l5title: 'Not Financial Advice:', l5body: 'The content provided is not official financial or investment advice. Consult a licensed financial advisor before investing.', footer: 'By using STR, you acknowledge that you understand these risks and accept full responsibility for your investment decisions.' },
+        guide: { title: 'Buyer Guide — How to Purchase and Use Safely', sub: 'Everything you need to know before buying and running the STR robot.', s1title: 'Step 1: Choose a Package', s1desc: 'Select the package that fits your budget and experience level from the pricing section below.', s2title: 'Step 2: Secure Payment', s2desc: 'Complete payment via approved payment methods. You will receive your activation key immediately after payment.', s3title: 'Step 3: Install & Activate', s3desc: 'Download the program, enter your activation key, and connect the robot to your trading account.', s4title: 'Step 4: Monitor & Withdraw', s4desc: 'Track performance daily via the dashboard and withdraw your profits whenever you wish.', tipsTitle: 'Important Tips for Buyers:', tip1: 'Start with a small amount to test performance before increasing capital.', tip2: 'Do not put all your savings into a single trade or robot.', tip3: 'Review performance reports monthly and adjust settings as needed.', tip4: 'Keep your activation keys and account credentials in a safe place and never share them.' },
+        pricing: { title: 'STR Packages', sub: 'Choose the package that matches your investment goals.', starterBadge: 'Most Popular', starterName: 'Starter', starterDesc: 'For beginners wanting to try the robot', starterF1: '✅ Basic trading robot', starterF2: '✅ 1 month of technical support', starterF3: '✅ Monthly updates', starterF4: '✅ Simple dashboard', buyBtn: 'Buy Now — $99', proBadge: 'Best Seller', proName: 'Professional', proDesc: 'For serious traders seeking higher performance', proF1: '✅ Advanced robot with multiple strategies', proF2: '✅ 3 months of priority support', proF3: '✅ Weekly updates', proF4: '✅ Detailed performance reports', proF5: '✅ Custom risk management', buyBtnPro: 'Buy Now — $249', entName: 'Enterprise', entDesc: 'For investors and large portfolios', entF1: '✅ All Professional features', entF2: '✅ 24/7 dedicated support', entF3: '✅ Instant updates & exclusive features', entF4: '✅ Initial investment consultation', entF5: '✅ Full customization', buyBtnEnt: 'Buy Now — $499' },
+        checkout: { title: 'Complete Purchase', selected: 'Selected package: —', name: 'Full Name', email: 'Email', phone: 'Phone Number', payment: 'Payment Method', choosePayment: 'Choose payment method', mastercard: 'Mastercard', alrafidain: 'Al-Rafidain Bank', usdt: 'USDT (TRC20)', stripe: 'Credit Card (Stripe)', crypto: 'Cryptocurrency (USDT/BTC)', bank: 'Bank Transfer', riskAck: 'I acknowledge that I have read and understood the risk warning and accept full responsibility for my investment decisions.', amount: 'Amount: $0', complete: 'Complete Payment' },
+        footer: { brand: 'Smart trading robot for everyone. Trade safely, profit smartly.', quickLinks: 'Quick Links', legal: 'Legal Disclosure', legalText: 'STR is a trading assistance tool and does not provide financial advice. Trading involves high risk. Past performance does not guarantee future results. Please consult a licensed financial advisor before investing.', copyright: '© 2026 STR Trading Robot. All rights reserved.' },
+      },
+      ar: {
+        nav: { product: 'المنتج', performance: 'الأداء', howItWorks: 'كيف يعمل', risks: 'تحذير المخاطر', buyerGuide: 'دليل المشتري', buyNow: 'اشترِ الآن' },
+        hero: { badge: '🤖 روبوت التداول الذكي', title: 'STR.', highlight: 'روبوت التداول الذي يعمل من أجلك.', sub: 'اربح من الأسواق المالية تلقائياً. لا خبرة مطلوبة. تصميم أنيق وأداء مثبت.', start: 'ابدأ التداول الآن', howItWorks: 'كيف يعمل', avgProfit: 'متوسط الربح الشهري', winRate: 'نسبة الصفقات الرابحة', users: 'متداول يستخدم STR', scrollHint: 'استكشف بالتمرير لأسفل' },
+        product: { title: 'لماذا STR؟', sub: 'روبوت تداول ذكي مصمم للمتداولين المبتدئين والمحترفين على حد سواء.', f1title: 'تداول تلقائي 24/7', f1desc: 'يعمل الروبوت على مدار الساعة بدون انقطاع، يستغل الفرص حتى أثناء نومك.', f2title: 'تحليل فني متقدم', f2desc: 'يستخدم خوارزميات متطورة لتحليل الأسعار واتخاذ قرارات دقيقة مدروسة.', f3title: 'إدارة مخاطر ذكية', f3desc: 'نظام إيقاف خسارة تلقائي وجني أرباح يحمي رأس مالك من التقلبات المفاجئة.', f4title: 'واجهة بسيطة وسهلة', f4desc: 'لا تحتاج لخبرة تقنية. ثبت الروبوت وابدأ التداول في بضع دقائق.' },
+        perf: { title: 'الأداء والنتائج', sub: 'أرقام حقيقية مستخلصة من نتائج التداول الفعلية لـ STR.', avgReturn: 'متوسط العائد الشهري', successRate: 'نسبة النجاح الإجمالية', period: '12 شهر', record: 'سجل أداء مسجل وموثق' },
+        how: { title: 'كيف تبدأ مع STR في 3 خطوات', sub: 'من التثبيت إلى أول صفقة رابحة.', s1title: 'أنشئ حسابك', s1desc: 'سجل دخولك على منصة التداول التي يدعمها الروبوت وقم بتمويل حسابك.', s2title: 'ثبت الروبوت', s2desc: 'حمل ملف STR، حدث الإعدادات حسب ميزانيتك ومخاطرتك المقبولة، وفعل التداول التلقائي.', s3title: 'راقب أرباحك', s3desc: 'تابع أداء الروبوت عبر لوحة التحكم وسحب أرباحك متى شئت، أنت تتحكم تماماً.' },
+        risk: { title: 'تحذير مهم — المخاطر المرتبطة بالتداول', intro: 'التداول في الأسواق المالية ينطوي على مخاطرة عالية قد تؤدي إلى خسارة جزء أو كل رأس المال المستثمر. STR هو أداة مساعدة لاتخاذ القرارات، وليس ضماناً للربح.', l1title: 'خسارة رأس المال:', l1body: 'قد تخسر جزءً أو كل المبلغ الذي استثمرته. لا تستثمر ما لا تستطيع تحمل خسارته.', l2title: 'تقلبات السوق:', l2body: 'الأسواق المالية متقلبة بطبيعتها، والأداء السابق لا يضمن النتائج المستقبلية.', l3title: 'لا ضمانات للربح:', l3body: 'STR يستخدم خوارزميات تحليلية، لكنه لا يتحكم في ظروف السوق ولا يضمن تحقيق أرباح محددة.', l4title: 'المخاطر التقنية:', l4body: 'قد تحدث مشاكل في الاتصال بالإنترنت أو انقطاع في المنصة يؤثر على تنفيذ الصفقات.', l5title: 'ليست استشارة مالية:', l5body: 'المحتوى المقدم لا يعد استشارة مالية أو استثمارية رسمية. استشر مستشاراً مالياً مرخصاً قبل الاستثمار.', footer: 'باستخدامك لSTR، أنت تقر بأنك تفهم هذه المخاطر وتقبل مسؤوليتك الكاملة عن قراراتك الاستثمارية.' },
+        guide: { title: 'دليل المشتري — كيفية الشراء والاستخدام الآمن', sub: 'كل ما تحتاج معرفته قبل شراء وتشغيل روبوت STR.', s1title: 'الخطوة 1: اختيار الباقة', s1desc: 'اختر الباقة التي تناسب ميزانيتك ومستوى خبرتك من قسم الأسعار أدناه.', s2title: 'الخطوة 2: الدفع الآمن', s2desc: 'أكمل عملية الدفع عبر وسائل الدفع المعتمدة. سيصلك مفتاح التفعيل فور إتمام الدفع.', s3title: 'الخطوة 3: التثبيت والتفعيل', s3desc: 'حمل البرنامج، أدخل مفتاح التفعيل، وقم بتوصيل الروبوت بحساب التداول الخاص بك.', s4title: 'الخطوة 4: المراقبة والسحب', s4desc: 'تابع الأداء يومياً عبر لوحة التحكم وسحب أرباحك متى تشاء.', tipsTitle: 'نصائح هامة للمشتري:', tip1: 'ابدأ بمبلغ صغير لتجربة الأداء قبل زيادة رأس المال.', tip2: 'لا تضع كل مدخراتك في صفقة أو روبوت واحد.', tip3: 'تتبع تقارير الأداء شهرياً وقم بتعديل الإعدادات حسب الحاجة.', tip4: 'احتفظ بمفاتيح التفعيل وبيانات حسابك في مكان آمن ولا تشاركها مع أحد.' },
+        pricing: { title: 'باقات STR', sub: 'اختر الباقة التي تناسب أهدافك الاستثمارية.', starterBadge: 'الأكثر شعبية', starterName: 'البداية', starterDesc: 'للمبتدئين الراغبين في تجربة الروبوت', starterF1: '✅ روبوت تداول أساسي', starterF2: '✅ دعم فني لمدة شهر', starterF3: '✅ تحديثات شهرية', starterF4: '✅ لوحة تحكم بسيطة', buyBtn: 'اشترِ الآن — $99', proBadge: 'الأكثر مبيعاً', proName: 'المحترف', proDesc: 'للمتداولين الجادين الباحثين عن أداء أعلى', proF1: '✅ روبوت تداول متقدم مع استراتيجيات متعددة', proF2: '✅ دعم فني أولوي لمدة 3 أشهر', proF3: '✅ تحديثات أسبوعية', proF4: '✅ تقارير أداء مفصلة', proF5: '✅ إدارة مخاطر مخصصة', buyBtnPro: 'اشترِ الآن — $249', entName: 'المؤسسي', entDesc: 'للمستثمرين والمحافظ الكبيرة', entF1: '✅ جميع مزايا الباقة المحترفة', entF2: '✅ دعم فني مخصص على مدار الساعة', entF3: '✅ تحديثات فورية وميزات حصرية', entF4: '✅ استشارة استثمارية أولية', entF5: '✅ إمكانية التخصيص الكامل', buyBtnEnt: 'اشترِ الآن — $499' },
+        checkout: { title: 'إتمام الشراء', selected: 'الباقة المختارة: —', name: 'الاسم الكامل', email: 'البريد الإلكتروني', phone: 'رقم الهاتف', payment: 'طريقة الدفع', choosePayment: 'اختر طريقة الدفع', mastercard: 'ماستر كارد', alrafidain: 'مصرف الرافدين', usdt: 'USDT (TRC20)', stripe: 'بطاقة ائتمانية (Stripe)', crypto: 'العملات الرقمية (USDT/BTC)', bank: 'تحويل بنكي', riskAck: 'أنا أقر بأنني قرأت وفهمت تحذير المخاطر، وأتحمل المسؤولية الكاملة عن قراراتي الاستثمارية.', amount: 'المبلغ: $0', complete: 'إكمال الدفع' },
+        footer: { brand: 'روبوت التداول الذكي للجميع. تداول بأمان، اربح بذكاء.', quickLinks: 'روابط سريعة', legal: 'إفصاح قانوني', legalText: 'STR هو أداة مساعدة للتداول ولا يقدم استشارات مالية. التداول ينطوي على مخاطرة عالية. الأداء السابق لا يضمن النتائج المستقبلية. يرجى استشارة مستشار مالي مرخص قبل الاستثمار.', copyright: '© 2026 STR Trading Robot. جميع الحقوق محفوظة.' },
+      },
+    };
+
+    let lang = localStorage.getItem('str_lang') || 'en';
+
+    function setLang(l) {
+      lang = l;
+      localStorage.setItem('str_lang', l);
+      const html = document.documentElement;
+      html.lang = l;
+      html.dir = l === 'ar' ? 'rtl' : 'ltr';
+      document.body.style.fontFamily = l === 'ar' ? "'Cairo','Segoe UI',system-ui,sans-serif" : "'Inter','Segoe UI',system-ui,sans-serif";
+      document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === l));
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        const parts = key.split('.');
+        let val = T[lang];
+        for (const p of parts) val = val && val[p];
+        if (val != null && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA' && el.tagName !== 'SELECT') {
+          el.textContent = val;
+        }
+      });
+    }
+
+    /* ===== Cinematic Reveal on Scroll ===== */
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('reveal-active');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+    document.querySelectorAll('.cinematic-reveal').forEach(el => observer.observe(el));
+
+    /* ===== Scroll Progress ===== */
+    window.addEventListener('scroll', () => {
+      const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+      const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const scrolled = (winScroll / height) * 100;
+      document.getElementById('scrollProgress').style.transform = `scaleX(${scrolled / 100})`;
+    });
+
+    /* ===== Cursor Glow (desktop) ===== */
+    const cursorGlow = document.getElementById('cursorGlow');
+    if (cursorGlow && window.innerWidth > 768) {
+      cursorGlow.style.display = 'block';
+      window.addEventListener('mousemove', (e) => {
+        cursorGlow.style.left = e.clientX + 'px';
+        cursorGlow.style.top = e.clientY + 'px';
+      });
+    }
+
+    /* ===== Payment Method Selection ===== */
+    const paymentOptions = document.querySelectorAll('.payment-option');
+    paymentOptions.forEach(option => {
+      option.addEventListener('click', () => {
+        paymentOptions.forEach(opt => opt.classList.remove('selected'));
+        option.classList.add('selected');
+        option.querySelector('input').checked = true;
+      });
+    });
+
+    setLang(lang);
+  </script>
+</body>
+</html>
